@@ -1,0 +1,47 @@
+name: Discord Bot DM
+description: Send a Discord direct message with an embed and file attachments through a bot.
+author: wielorzeczownik
+
+branding:
+  icon: send
+  color: purple
+
+inputs:
+  token:
+    description: Bot token. Pass it from a secret.
+    required: true
+  user-ids:
+    description: Discord IDs of the users who get the message, one per line or separated by commas. Each gets their own DM.
+    required: true
+  content:
+    description: Plain message text above the embed, up to 2000 characters.
+    required: false
+  title:
+    description: Embed title.
+    required: false
+  url:
+    description: Link opened by the embed title.
+    required: false
+  description:
+    description: Embed text in Discord Markdown, cut to 4096 characters.
+    required: false
+  description-file:
+    description: File with the embed text, used instead of description. Handy for release notes.
+    required: false
+  color:
+    description: Embed color as a decimal number or #rrggbb.
+    required: false
+  files:
+    description: Paths or globs to attach, one per line, up to 10 files. Patterns that match nothing are skipped.
+    required: false
+  payload:
+    description: Full message as JSON (Discord's message object). Replaces content, title, url, description and color.
+    required: false
+
+outputs:
+  messages:
+    description: JSON array with user-id, channel-id and message-id of every message sent.
+
+runs:
+  using: node24
+  main: dist/index.js
