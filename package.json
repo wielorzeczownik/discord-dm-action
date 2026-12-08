@@ -1,6 +1,6 @@
 {
   "name": "discord-dm-action",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "GitHub Action that sends a Discord direct message with an embed and file attachments through a bot",
   "license": "MIT",
   "private": true,
