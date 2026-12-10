@@ -96,3 +96,7 @@ The embed is sent when `title` or `description` is set. A message needs at least
 - Discord only lets a bot open a DM with someone who shares a server with it and accepts DMs from server members. Otherwise Discord answers 403 and the run log names the user.
 - When one person cannot be reached, the others still get their message, and the step fails afterwards with the number of messages that did not go out.
 - Attachments have to fit Discord's upload size limit for a single message.
+
+## Credits
+
+The speech bubble in the logo is the `message-circle` icon from [Feather](https://feathericons.com) by Cole Bemis, and the paper plane is the `paper-airplane` icon from [Heroicons](https://heroicons.com) by Tailwind Labs, Inc. Both are licensed under the [MIT License](https://opensource.org/licenses/MIT). They were scaled, filled and recolored, and the paper plane was rotated.
