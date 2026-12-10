@@ -5395,8 +5395,20 @@ var require_client_h1 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		finish() {
 			assert(currentParser === null);
 			assert(this.ptr != null);
-			assert(!this.paused);
 			const { llhttp } = this;
+			if (this.paused) {
+				let data;
+				do {
+					llhttp.llhttp_resume(this.ptr);
+					this.paused = false;
+					data = this.socket.read() || EMPTY_BUF;
+					this.execute(data);
+				} while (this.paused && data.length > 0);
+				if (this.paused) {
+					llhttp.llhttp_resume(this.ptr);
+					this.paused = false;
+				}
+			}
 			let ret;
 			try {
 				currentParser = this;
@@ -6600,8 +6612,10 @@ var require_redirect_handler = /* @__PURE__ */ __commonJSMin(((exports, module) 
 			if (!this.location) return this.handler.onHeaders(statusCode, headers, resume, statusText);
 			const { origin, pathname, search } = util.parseURL(new URL(this.location, this.opts.origin && new URL(this.opts.path, this.opts.origin)));
 			const path = search ? `${pathname}${search}` : pathname;
-			this.opts.headers = cleanRequestHeaders(this.opts.headers, statusCode === 303, this.opts.origin !== origin);
+			const crossOrigin = !this.opts.origin || new URL(this.opts.origin).origin !== origin;
+			this.opts.headers = cleanRequestHeaders(this.opts.headers, statusCode === 303, crossOrigin);
 			this.opts.path = path;
+			if (crossOrigin && this.opts.servername != null) this.opts.servername = null;
 			this.opts.origin = origin;
 			this.opts.maxRedirections = 0;
 			this.opts.query = null;
@@ -7546,7 +7560,7 @@ var require_proxy_agent = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 			this[kInterceptors] = opts.interceptors?.ProxyAgent && Array.isArray(opts.interceptors.ProxyAgent) ? opts.interceptors.ProxyAgent : [];
 			this[kRequestTls] = opts.requestTls;
 			this[kProxyTls] = opts.proxyTls;
-			this[kProxyHeaders] = opts.headers || {};
+			this[kProxyHeaders] = { ...opts.headers };
 			this[kTunnelProxy] = proxyTunnel;
 			if (opts.auth && opts.token) throw new InvalidArgumentError("opts.auth cannot be used in combination with opts.token");
 			else if (opts.auth) this[kProxyHeaders]["proxy-authorization"] = `Basic ${opts.auth}`;
@@ -7685,16 +7699,33 @@ var require_env_http_proxy_agent = /* @__PURE__ */ __commonJSMin(((exports, modu
 				process.emitWarning("EnvHttpProxyAgent is experimental, expect them to change at any time.", { code: "UNDICI-EHPA" });
 			}
 			const { httpProxy, httpsProxy, noProxy, ...agentOpts } = opts;
-			this[kNoProxyAgent] = new Agent(agentOpts);
+			const { connect, tls, requestTls } = agentOpts;
+			const connectOpts = typeof connect === "function" ? void 0 : connect;
+			const tlsOpts = typeof tls === "object" ? tls : void 0;
+			this[kNoProxyAgent] = new Agent(requestTls && typeof connect !== "function" ? {
+				...agentOpts,
+				connect: {
+					...requestTls,
+					...connect
+				}
+			} : agentOpts);
+			const proxyOpts = connectOpts || tlsOpts ? {
+				...agentOpts,
+				requestTls: {
+					...tlsOpts,
+					...requestTls,
+					...connectOpts
+				}
+			} : agentOpts;
 			const HTTP_PROXY = httpProxy ?? process.env.http_proxy ?? process.env.HTTP_PROXY;
 			if (HTTP_PROXY) this[kHttpProxyAgent] = new ProxyAgent({
-				...agentOpts,
+				...proxyOpts,
 				uri: HTTP_PROXY
 			});
 			else this[kHttpProxyAgent] = this[kNoProxyAgent];
 			const HTTPS_PROXY = httpsProxy ?? process.env.https_proxy ?? process.env.HTTPS_PROXY;
 			if (HTTPS_PROXY) this[kHttpsProxyAgent] = new ProxyAgent({
-				...agentOpts,
+				...proxyOpts,
 				uri: HTTPS_PROXY
 			});
 			else this[kHttpsProxyAgent] = this[kHttpProxyAgent];
@@ -8565,6 +8596,7 @@ var require_api_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 			this.body = body;
 			this.onInfo = onInfo || null;
 			this.throwOnError = throwOnError || false;
+			this.responseStarted = false;
 			if (util.isStream(body)) body.on("error", (err) => {
 				this.onError(err);
 			});
@@ -8617,12 +8649,13 @@ var require_api_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 					this.res = null;
 					if (err || !res.readable) util.destroy(res, err);
 					this.callback = null;
-					this.runInAsyncScope(callback, null, err || null, {
+					if (callback) this.runInAsyncScope(callback, null, err || null, {
 						opaque,
 						trailers
 					});
 					if (err) abort();
 				});
+				this.responseStarted = true;
 			}
 			res.on("drain", resume);
 			this.res = res;
@@ -8646,7 +8679,7 @@ var require_api_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 			if (res) {
 				this.res = null;
 				util.destroy(res, err);
-			} else if (callback) {
+			} else if (callback && !this.responseStarted) {
 				this.callback = null;
 				queueMicrotask(() => {
 					this.runInAsyncScope(callback, null, err, { opaque });
@@ -9680,18 +9713,27 @@ var require_global = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var globalDispatcher = Symbol.for("undici.globalDispatcher.1");
 	var { InvalidArgumentError } = require_errors();
 	var Agent = require_agent();
+	var fallbackDispatcher;
 	if (getGlobalDispatcher() === void 0) setGlobalDispatcher(new Agent());
 	function setGlobalDispatcher(agent) {
 		if (!agent || typeof agent.dispatch !== "function") throw new InvalidArgumentError("Argument agent must implement Agent");
-		Object.defineProperty(globalThis, globalDispatcher, {
-			value: agent,
-			writable: true,
-			enumerable: false,
-			configurable: false
-		});
+		try {
+			Object.defineProperty(globalThis, globalDispatcher, {
+				value: agent,
+				writable: true,
+				enumerable: false,
+				configurable: false
+			});
+		} catch (err) {
+			if (err instanceof TypeError) {
+				fallbackDispatcher = agent;
+				return;
+			}
+			throw err;
+		}
 	}
 	function getGlobalDispatcher() {
-		return globalThis[globalDispatcher];
+		return globalThis[globalDispatcher] ?? fallbackDispatcher;
 	}
 	module.exports = {
 		setGlobalDispatcher,
@@ -14057,7 +14099,7 @@ var require_symbols = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 var require_util$1 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var { kReadyState, kController, kResponse, kBinaryType, kWebSocketURL } = require_symbols();
 	var { states, opcodes } = require_constants();
-	var { ErrorEvent, createFastMessageEvent } = require_events();
+	var { ErrorEvent, CloseEvent, createFastMessageEvent } = require_events();
 	var { isUtf8 } = __require$1("node:buffer");
 	var { collectASequenceOfCodePointsFast, removeHTTPWhitespace } = require_data_url();
 	/**
@@ -14157,9 +14199,15 @@ var require_util$1 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		const { [kController]: controller, [kResponse]: response } = ws;
 		controller.abort();
 		if (response?.socket && !response.socket.destroyed) response.socket.destroy();
+		const wasConnecting = isConnecting(ws);
+		if (wasConnecting) ws[kReadyState] = states.CLOSED;
 		if (reason) fireEvent("error", ws, (type, init) => new ErrorEvent(type, init), {
 			error: new Error(reason),
 			message: reason
+		});
+		if (wasConnecting) fireEvent("close", ws, (type, init) => new CloseEvent(type, init), {
+			wasClean: false,
+			code: 1006
 		});
 	}
 	/**
@@ -14311,7 +14359,7 @@ var require_frame = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 var require_connection = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var { uid, states, sentCloseFrameState, emptyBuffer, opcodes } = require_constants();
 	var { kReadyState, kSentClose, kByteParser, kReceivedClose, kResponse } = require_symbols();
-	var { fireEvent, failWebsocketConnection, isClosing, isClosed, isEstablished, parseExtensions } = require_util$1();
+	var { fireEvent, failWebsocketConnection, isConnecting, isClosing, isClosed, isEstablished, parseExtensions } = require_util$1();
 	var { channels } = require_diagnostics();
 	var { CloseEvent } = require_events();
 	var { makeRequest } = require_request();
@@ -14357,7 +14405,7 @@ var require_connection = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 			dispatcher: options.dispatcher,
 			processResponse(response) {
 				if (response.type === "error" || response.status !== 101) {
-					failWebsocketConnection(ws, "Received network error or non-101 status code.");
+					if (isConnecting(ws)) failWebsocketConnection(ws, "Received network error or non-101 status code.");
 					return;
 				}
 				if (protocols.length !== 0 && !response.headersList.get("Sec-WebSocket-Protocol")) {
@@ -16804,11 +16852,13 @@ var escOpen = "\0OPEN" + Math.random().toFixed(16) + "\0";
 var escClose = "\0CLOSE" + Math.random().toFixed(16) + "\0";
 var escComma = "\0COMMA" + Math.random().toFixed(16) + "\0";
 var escPeriod = "\0PERIOD" + Math.random().toFixed(16) + "\0";
+var escRewrittenClose = "\0RCLOS" + Math.random().toFixed(16) + "\0";
 var escSlashPattern = new RegExp(escSlash, "g");
 var escOpenPattern = new RegExp(escOpen, "g");
 var escClosePattern = new RegExp(escClose, "g");
 var escCommaPattern = new RegExp(escComma, "g");
 var escPeriodPattern = new RegExp(escPeriod, "g");
+var escRewrittenClosePattern = new RegExp(escRewrittenClose, "g");
 var slashPattern = /\\\\/g;
 var openPattern = /\\{/g;
 var closePattern = /\\}/g;
@@ -16829,7 +16879,7 @@ function escapeBraces(str) {
 }
 function unescapeBraces(str) {
 	if (str.indexOf("\0") === -1) return str;
-	return str.replace(escSlashPattern, "\\").replace(escOpenPattern, "{").replace(escClosePattern, "}").replace(escCommaPattern, ",").replace(escPeriodPattern, ".");
+	return str.replace(escSlashPattern, "\\").replace(escOpenPattern, "{").replace(escClosePattern, "}").replace(escRewrittenClosePattern, "}").replace(escCommaPattern, ",").replace(escPeriodPattern, ".");
 }
 function pushAll(target, items) {
 	for (let i = 0; i < items.length; i++) target.push(items[i]);
@@ -16877,6 +16927,37 @@ function commaSetFollows(str, budget) {
 	}
 	return false;
 }
+function hasTopLevelSeq(body) {
+	if (body.indexOf("..") === -1) return false;
+	let depth = 0;
+	for (let i = 0; i < body.length; i++) {
+		const c = body.charCodeAt(i);
+		if (c === 123) depth++;
+		else if (c === 125) depth--;
+		else if (depth === 0 && c === 46 && body.charCodeAt(i + 1) === 46 && i + 2 < body.length && !body.startsWith(escRewrittenClose, i + 2)) return true;
+	}
+	return false;
+}
+function runsPast(str, budget) {
+	const limit = Math.min(str.length, budget.remaining + 1);
+	let depth = 0;
+	let separated = false;
+	for (let i = 0; i < limit; i++) {
+		const c = str.charCodeAt(i);
+		if (c === 123) depth++;
+		else if (c === 125) {
+			if (depth > 0) depth--;
+			else if (separated) {
+				budget.remaining -= i + 1;
+				return i;
+			}
+		} else if (depth === 0) {
+			if (c === 44 || c === 46 && str.charCodeAt(i + 1) === 46 && str.charCodeAt(i + 2) !== 125 && !str.startsWith(escRewrittenClose, i + 2)) separated = true;
+		}
+	}
+	budget.remaining -= str.length;
+	return -1;
+}
 /**
 * Basically just str.split(","), but handling cases
 * where we have nested braced sections, which should be
@@ -16922,7 +17003,14 @@ function expand(str, options = {}) {
 	const maxRewrites = bound(options.maxRewrites, EXPANSION_MAX_REWRITES);
 	const maxSteps = bound(options.maxSteps, EXPANSION_MAX_STEPS);
 	if (str.slice(0, 2) === "{}") str = "\\{\\}" + str.slice(2);
-	return expand_(escapeBraces(str), max, maxLength, maxDepth, 0, maxRewrites, { remaining: maxSteps }, true).map(unescapeBraces);
+	const escaped = escapeBraces(str);
+	const budget = {
+		remaining: maxSteps,
+		rewrote: false
+	};
+	const out = expand_(escaped, max, maxLength, maxDepth, 0, maxRewrites, budget, true);
+	if (escaped === str && !budget.rewrote) return out;
+	return out.map(unescapeBraces);
 }
 function embrace(str) {
 	return "{" + str + "}";
@@ -17008,13 +17096,20 @@ function expand_(str, max, maxLength, maxDepth, depth, maxRewrites, budget, isTo
 	let dropEmpties = false;
 	let firstGroup = true;
 	let masked = str;
+	let noCommaSet = false;
+	let noRunsPast = false;
+	let pending = "";
 	for (;;) {
 		const m = balancedWithBudget(str, masked, budget);
-		if (!m) return combine(acc, str, [""], max, maxLength, dropEmpties, budget);
+		if (!m) {
+			const tail = pending + str;
+			return combine(acc, tail, [""], max, maxLength, dropEmpties, budget);
+		}
 		if (m.unmatched) masked = maskUnmatchedOpens(masked, budget);
-		const pre = m.pre;
+		const pre = pending + m.pre;
 		const literal = () => combine(acc, pre + "{" + m.body + "}" + m.post, [""], max, maxLength, dropEmpties, budget);
-		if (/\$$/.test(pre)) {
+		if (/\$$/.test(m.pre)) {
+			pending = "";
 			acc = combine(acc, pre + "{" + m.body + "}", [""], max, maxLength, dropEmpties && !m.post.length, budget);
 			firstGroup = false;
 			if (!m.post.length) break;
@@ -17027,15 +17122,39 @@ function expand_(str, max, maxLength, maxDepth, depth, maxRewrites, budget, isTo
 		const isSequence = isNumericSequence || isAlphaSequence;
 		const isOptions = m.body.indexOf(",") >= 0;
 		if (!isSequence && !isOptions) {
-			if (rewrites < maxRewrites && commaSetFollows(m.post, budget)) {
-				rewrites++;
-				str = m.pre + "{" + m.body + escClose + m.post;
-				masked = masked.slice(0, m.end) + escClose + masked.slice(m.end + 1);
-				isTop = true;
-				continue;
+			if (m.post.length && !hasTopLevelSeq(m.body)) {
+				if (!noCommaSet && rewrites < maxRewrites) {
+					if (commaSetFollows(m.post, budget)) {
+						rewrites++;
+						budget.rewrote = true;
+						str = m.pre + "{" + m.body + escRewrittenClose + m.post;
+						masked = masked.slice(0, m.end) + escRewrittenClose + masked.slice(m.end + 1);
+						isTop = true;
+						continue;
+					}
+					if (budget.remaining < 0) return literal();
+					noCommaSet = true;
+				}
+				if (!noRunsPast) {
+					const past = runsPast(m.post, budget);
+					if (budget.remaining < 0) return literal();
+					if (past >= 0) {
+						firstGroup = false;
+						pending = pre + "{" + m.body + "}" + m.post.slice(0, past + 1);
+						str = m.post.slice(past + 1);
+						masked = masked.slice(m.end + 1 + past + 1);
+						continue;
+					}
+					noRunsPast = true;
+				}
 			}
-			return literal();
+			firstGroup = false;
+			pending = pre + "{" + m.body + "}";
+			str = m.post;
+			masked = masked.slice(m.end + 1);
+			continue;
 		}
+		pending = "";
 		if (firstGroup) {
 			dropEmpties = isTop && !isSequence;
 			firstGroup = false;
