@@ -1,0 +1,3 @@
+- name: action
+  color: '#5319e7'
+  description: The action and its script
