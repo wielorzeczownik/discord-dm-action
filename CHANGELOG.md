@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.3](https://github.com/wielorzeczownik/discord-dm-action/compare/v1.0.2...v1.0.3) (2026-12-15)
+
+
+### Fixed
+
+* **deps:** lock file maintenance ([#17](https://github.com/wielorzeczownik/discord-dm-action/issues/17)) ([75f9d02](https://github.com/wielorzeczownik/discord-dm-action/commit/75f9d027202967193188059fc690fd96084581fa))
+
 ## [1.0.2](https://github.com/wielorzeczownik/discord-dm-action/compare/v1.0.1...v1.0.2) (2026-12-10)
 
 ### Fixed
