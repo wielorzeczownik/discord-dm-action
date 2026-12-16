@@ -73,11 +73,7 @@ jobs:
 
       - name: Lint workflows
         if: ${{ !cancelled() && steps.filter.outputs.workflows == 'true' }}
-        uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
-        with:
-          # renovate: datasource=github-releases depName=rhysd/actionlint
-          version: 1.7.12
-          shellcheck: true
+        uses: jdx/jactionlint@a802612e0846e690cda57bfdd3113b53cf4683a2 # v2.7.2
 
       - name: Lint Markdown
         if: ${{ !cancelled() && steps.filter.outputs.markdown == 'true' }}
