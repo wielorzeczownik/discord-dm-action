@@ -21,7 +21,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
-actionlint
+jactionlint
 markdownlint-cli2 "**/*.md" "!CHANGELOG.md" "!node_modules/**"
 npx prettier --check .
 ```
