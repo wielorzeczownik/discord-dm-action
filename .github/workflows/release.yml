@@ -58,7 +58,7 @@ jobs:
       - name: Build the action
         if: ${{ steps.release.outputs.pr }}
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run build
           git add --force dist
 
