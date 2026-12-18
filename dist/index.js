@@ -16857,12 +16857,12 @@ var range$1 = (a, b, str) => {
 	return result;
 };
 // node_modules/brace-expansion/dist/esm/index.js
-var escSlash = "\0SLASH" + Math.random().toFixed(16) + "\0";
-var escOpen = "\0OPEN" + Math.random().toFixed(16) + "\0";
-var escClose = "\0CLOSE" + Math.random().toFixed(16) + "\0";
-var escComma = "\0COMMA" + Math.random().toFixed(16) + "\0";
-var escPeriod = "\0PERIOD" + Math.random().toFixed(16) + "\0";
-var escRewrittenClose = "\0RCLOS" + Math.random().toFixed(16) + "\0";
+var escSlash = "\0SLASH" + Math.random().toFixed(16) + "";
+var escOpen = "\0OPEN" + Math.random().toFixed(16) + "";
+var escClose = "\0CLOSE" + Math.random().toFixed(16) + "";
+var escComma = "\0COMMA" + Math.random().toFixed(16) + "";
+var escPeriod = "\0PERIOD" + Math.random().toFixed(16) + "";
+var escRewrittenClose = "\0RCLOS" + Math.random().toFixed(16) + "";
 var escSlashPattern = new RegExp(escSlash, "g");
 var escOpenPattern = new RegExp(escOpen, "g");
 var escClosePattern = new RegExp(escClose, "g");
@@ -16893,6 +16893,9 @@ function unescapeBraces(str) {
 }
 function pushAll(target, items) {
 	for (let i = 0; i < items.length; i++) target.push(items[i]);
+}
+function unescapedLength(str, budget) {
+	return budget.escaped || budget.rewrote ? unescapeBraces(str).length : str.length;
 }
 function balancedWithBudget(str, masked, budget) {
 	if (budget.remaining < 0) return;
@@ -16937,16 +16940,53 @@ function commaSetFollows(str, budget) {
 	}
 	return false;
 }
-function hasTopLevelSeq(body) {
-	if (body.indexOf("..") === -1) return false;
-	let depth = 0;
+var numericSequencePattern = /^[-+]?\d+\.\.[-+]?\d+(?:\.\.[-+]?\d+)?$/;
+var alphaSequencePattern = /^[a-zA-Z]\.\.[a-zA-Z](?:\.\.[-+]?\d+)?$/;
+function scanLiteralBody(body, maxInnerDepth, budget) {
+	if (body.indexOf("..") === -1) return "none";
+	budget.remaining -= body.length;
+	if (budget.remaining < 0) return "none";
+	const frames = [];
+	let hasNested = false;
 	for (let i = 0; i < body.length; i++) {
 		const c = body.charCodeAt(i);
-		if (c === 123) depth++;
-		else if (c === 125) depth--;
-		else if (depth === 0 && c === 46 && body.charCodeAt(i + 1) === 46 && i + 2 < body.length && !body.startsWith(escRewrittenClose, i + 2)) return true;
+		if (c === 123) {
+			const top = frames[frames.length - 1];
+			if (top) top.hasChild = true;
+			frames.push({
+				start: i,
+				dollar: i > 0 && body.charCodeAt(i - 1) === 36,
+				hasChild: false,
+				hasSeqDots: false,
+				hasValid: false
+			});
+		} else if (c === 125) {
+			const frame = frames.pop();
+			/* c8 ignore start */
+			if (!frame) continue;
+			/* c8 ignore stop */
+			const frameDepth = frames.length + 1;
+			let expands = false;
+			if (!frame.dollar) {
+				if (frame.hasChild) expands = !frame.hasSeqDots && frame.hasValid;
+				else if (frame.hasSeqDots && frameDepth <= maxInnerDepth) {
+					const inner = body.slice(frame.start + 1, i);
+					expands = numericSequencePattern.test(inner) || alphaSequencePattern.test(inner);
+				}
+			}
+			if (expands) {
+				const parent = frames[frames.length - 1];
+				if (parent) parent.hasValid = true;
+				else hasNested = true;
+			}
+		} else if (c === 46 && body.charCodeAt(i + 1) === 46) {
+			const top = frames[frames.length - 1];
+			if (!top) {
+				if (i + 2 < body.length && !body.startsWith(escRewrittenClose, i + 2)) return "topLevelSeq";
+			} else if (body.charCodeAt(i + 2) !== 125 && !body.startsWith(escRewrittenClose, i + 2)) top.hasSeqDots = true;
+		}
 	}
-	return false;
+	return hasNested ? "nestedSeq" : "none";
 }
 function runsPast(str, budget) {
 	const limit = Math.min(str.length, budget.remaining + 1);
@@ -17016,7 +17056,8 @@ function expand(str, options = {}) {
 	const escaped = escapeBraces(str);
 	const budget = {
 		remaining: maxSteps,
-		rewrote: false
+		rewrote: false,
+		escaped: escaped !== str
 	};
 	const out = expand_(escaped, max, maxLength, maxDepth, 0, maxRewrites, budget, true);
 	if (escaped === str && !budget.rewrote) return out;
@@ -17034,23 +17075,32 @@ function lte(i, y) {
 function gte(i, y) {
 	return i >= y;
 }
-function combine(acc, pre, values, max, maxLength, dropEmpties, budget) {
+function combine(acc, accLengths, pre, values, max, maxLength, dropEmpties, budget, lengths = []) {
 	const out = [];
 	let length = 0;
 	let nonEmpty;
+	const measure = budget.escaped || budget.rewrote;
+	const preLength = unescapedLength(pre, budget);
+	const valueLengths = [];
+	const nonEmptyLengths = [];
 	outer: for (let a = 0; a < acc.length; a++) {
 		const prefix = acc[a] + pre;
+		const prefixLength = measure ? (accLengths[a] ?? acc[a].length) + preLength : prefix.length;
 		let vs = values;
+		let vLengths = valueLengths;
 		if (dropEmpties && !prefix) {
 			if (!nonEmpty) nonEmpty = values.filter((v) => v);
 			vs = nonEmpty;
+			vLengths = nonEmptyLengths;
 		}
 		for (let v = 0; v < vs.length; v++) {
 			if (out.length >= max) break outer;
-			const expansion = prefix + vs[v];
-			if (length + expansion.length > maxLength) break outer;
-			out.push(expansion);
-			length += expansion.length;
+			const value = vs[v];
+			const expansionLength = prefixLength + (measure ? vLengths[v] ??= unescapeBraces(value).length : value.length);
+			if (length + expansionLength > maxLength) break outer;
+			out.push(prefix + value);
+			if (measure) lengths.push(expansionLength);
+			length += expansionLength;
 		}
 	}
 	budget.remaining -= out.length;
@@ -17102,6 +17152,7 @@ function expand_(str, max, maxLength, maxDepth, depth, maxRewrites, budget, isTo
 	budget.remaining -= CALL_STEPS;
 	if (depth > maxDepth) return [str];
 	let acc = [""];
+	let accLengths = [];
 	let rewrites = 0;
 	let dropEmpties = false;
 	let firstGroup = true;
@@ -17113,26 +17164,30 @@ function expand_(str, max, maxLength, maxDepth, depth, maxRewrites, budget, isTo
 		const m = balancedWithBudget(str, masked, budget);
 		if (!m) {
 			const tail = pending + str;
-			return combine(acc, tail, [""], max, maxLength, dropEmpties, budget);
+			return combine(acc, accLengths, tail, [""], max, maxLength, dropEmpties, budget);
 		}
 		if (m.unmatched) masked = maskUnmatchedOpens(masked, budget);
 		const pre = pending + m.pre;
-		const literal = () => combine(acc, pre + "{" + m.body + "}" + m.post, [""], max, maxLength, dropEmpties, budget);
+		const literal = () => combine(acc, accLengths, pre + "{" + m.body + "}" + m.post, [""], max, maxLength, dropEmpties, budget);
 		if (/\$$/.test(m.pre)) {
 			pending = "";
-			acc = combine(acc, pre + "{" + m.body + "}", [""], max, maxLength, dropEmpties && !m.post.length, budget);
+			const lengths = [];
+			acc = combine(acc, accLengths, pre + "{" + m.body + "}", [""], max, maxLength, dropEmpties && !m.post.length, budget, lengths);
+			accLengths = lengths;
 			firstGroup = false;
 			if (!m.post.length) break;
 			str = m.post;
 			masked = masked.slice(m.end + 1);
 			continue;
 		}
-		const isNumericSequence = /^-?\d+\.\.-?\d+(?:\.\.-?\d+)?$/.test(m.body);
-		const isAlphaSequence = /^[a-zA-Z]\.\.[a-zA-Z](?:\.\.-?\d+)?$/.test(m.body);
+		const isNumericSequence = numericSequencePattern.test(m.body);
+		const isAlphaSequence = alphaSequencePattern.test(m.body);
 		const isSequence = isNumericSequence || isAlphaSequence;
 		const isOptions = m.body.indexOf(",") >= 0;
 		if (!isSequence && !isOptions) {
-			if (m.post.length && !hasTopLevelSeq(m.body)) {
+			const bodyInfo = scanLiteralBody(m.body, maxDepth - depth, budget);
+			if (budget.remaining < 0) return literal();
+			if (m.post.length && bodyInfo !== "topLevelSeq") {
 				if (!noCommaSet && rewrites < maxRewrites) {
 					if (commaSetFollows(m.post, budget)) {
 						rewrites++;
@@ -17158,6 +17213,21 @@ function expand_(str, max, maxLength, maxDepth, depth, maxRewrites, budget, isTo
 					noRunsPast = true;
 				}
 			}
+			if (bodyInfo === "nestedSeq") {
+				const inner = expand_(m.body, max, maxLength, maxDepth, depth + 1, maxRewrites, budget, false);
+				if (budget.remaining < 0) return literal();
+				pending = "";
+				firstGroup = false;
+				const lengths = [];
+				const next = combine(acc, accLengths, pre, inner.map(embrace), max, maxLength, dropEmpties && !m.post.length, budget, lengths);
+				if (budget.remaining < 0) return literal();
+				acc = next;
+				accLengths = lengths;
+				if (!m.post.length) break;
+				str = m.post;
+				masked = masked.slice(m.end + 1);
+				continue;
+			}
 			firstGroup = false;
 			pending = pre + "{" + m.body + "}";
 			str = m.post;
@@ -17181,9 +17251,11 @@ function expand_(str, max, maxLength, maxDepth, depth, maxRewrites, budget, isTo
 				if (budget.remaining < 0) return literal();
 				/* c8 ignore start */
 				if (n.length === 1) {
-					const next = combine(acc, pre + n[0], [""], max, maxLength, dropEmpties && !m.post.length, budget);
+					const lengths = [];
+					const next = combine(acc, accLengths, pre + n[0], [""], max, maxLength, dropEmpties && !m.post.length, budget, lengths);
 					if (budget.remaining < 0) return literal();
 					acc = next;
+					accLengths = lengths;
 					if (!m.post.length) break;
 					str = m.post;
 					masked = masked.slice(m.end + 1);
@@ -17200,15 +17272,18 @@ function expand_(str, max, maxLength, maxDepth, depth, maxRewrites, budget, isTo
 				for (let k = 0; k < expanded.length; k++) {
 					const v = expanded[k];
 					if (dropsEmpties && !v) continue;
-					if (values.length >= max || valuesLength + v.length > maxLength) break outer;
+					const vLength = unescapedLength(v, budget);
+					if (values.length >= max || valuesLength + vLength > maxLength) break outer;
 					values.push(v);
-					valuesLength += v.length;
+					valuesLength += vLength;
 				}
 			}
 		}
-		const next = combine(acc, pre, values, max, maxLength, dropEmpties && !m.post.length, budget);
+		const lengths = [];
+		const next = combine(acc, accLengths, pre, values, max, maxLength, dropEmpties && !m.post.length, budget, lengths);
 		if (budget.remaining < 0) return literal();
 		acc = next;
+		accLengths = lengths;
 		if (!m.post.length) break;
 		str = m.post;
 		masked = masked.slice(m.end + 1);
@@ -21294,7 +21369,7 @@ var require_lobby = /* @__PURE__ */ __commonJSMin(((exports) => {
 // node_modules/discord-api-types/payloads/v10/message.js
 var require_message = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	exports.MessageSearchSortMode = exports.MessageSearchEmbedType = exports.MessageSearchHasType = exports.MessageSearchAuthorType = exports.SeparatorSpacingSize = exports.UnfurledMediaItemFlags = exports.UnfurledMediaItemContentScanMetadataFlags = exports.UnfurledMediaItemLoadingState = exports.SelectMenuDefaultValueType = exports.TextInputStyle = exports.MenuActionItemStyle = exports.ButtonStyle = exports.ComponentType = exports.AllowedMentionsTypes = exports.AttachmentFlags = exports.EmbedMediaFlags = exports.EmbedFlags = exports.EmbedType = exports.BaseThemeType = exports.MessageFlags = exports.MessageReferenceType = exports.MessageActivityType = exports.MessageType = void 0;
+	exports.MessageSearchSortMode = exports.MessageSearchEmbedType = exports.MessageSearchHasType = exports.MessageSearchAuthorType = exports.SeparatorSpacingSize = exports.ThumbnailSize = exports.UnfurledMediaItemFlags = exports.UnfurledMediaItemContentScanMetadataFlags = exports.UnfurledMediaItemLoadingState = exports.SelectMenuDefaultValueType = exports.TextInputStyle = exports.MenuActionItemStyle = exports.ButtonStyle = exports.ComponentType = exports.AllowedMentionsTypes = exports.AttachmentFlags = exports.EmbedMediaFlags = exports.EmbedFlags = exports.EmbedType = exports.BaseThemeType = exports.MessageFlags = exports.MessageReferenceType = exports.MessageActivityType = exports.MessageType = void 0;
 	/**
 	* @see {@link https://discord.com/developers/docs/resources/message#message-object-message-types}
 	*/
@@ -21680,11 +21755,19 @@ var require_message = /* @__PURE__ */ __commonJSMin(((exports) => {
 		/**
 		* @unstable This component is not publicly released and is currently in preview.
 		*/
+		ComponentType[ComponentType["Collapsible"] = 24] = "Collapsible";
+		/**
+		* @unstable This component is not publicly released and is currently in preview.
+		*/
 		ComponentType[ComponentType["OverflowMenu"] = 25] = "OverflowMenu";
 		/**
 		* @unstable This component is not publicly released and is currently in preview.
 		*/
 		ComponentType[ComponentType["MenuActionItem"] = 26] = "MenuActionItem";
+		/**
+		* @unstable This component is not publicly released and is currently in preview.
+		*/
+		ComponentType[ComponentType["ColorPicker"] = 28] = "ColorPicker";
 		/**
 		* Select menu for picking from defined text options
 		*
@@ -21804,6 +21887,18 @@ var require_message = /* @__PURE__ */ __commonJSMin(((exports) => {
 		*/
 		UnfurledMediaItemFlags[UnfurledMediaItemFlags["IsAnimated"] = 1] = "IsAnimated";
 	})(UnfurledMediaItemFlags || (exports.UnfurledMediaItemFlags = UnfurledMediaItemFlags = {}));
+	/**
+	* @see {@link https://docs.discord.com/developers/components/reference#thumbnail-thumbnail-sizes}
+	* @unstable This enum is not publicly released and is currently in preview.
+	*/
+	var ThumbnailSize;
+	(function(ThumbnailSize) {
+		ThumbnailSize[ThumbnailSize["LargeResponsive"] = 0] = "LargeResponsive";
+		ThumbnailSize[ThumbnailSize["Large"] = 1] = "Large";
+		ThumbnailSize[ThumbnailSize["MediumResponsive"] = 2] = "MediumResponsive";
+		ThumbnailSize[ThumbnailSize["Medium"] = 3] = "Medium";
+		ThumbnailSize[ThumbnailSize["Small"] = 4] = "Small";
+	})(ThumbnailSize || (exports.ThumbnailSize = ThumbnailSize = {}));
 	/**
 	* @see {@link https://discord.com/developers/docs/components/reference#separator}
 	*/
@@ -22756,6 +22851,7 @@ var v10_exports$3 = /* @__PURE__ */ __exportAll({
 	TextInputStyle: () => TextInputStyle$1,
 	ThreadAutoArchiveDuration: () => ThreadAutoArchiveDuration$1,
 	ThreadMemberFlags: () => ThreadMemberFlags$1,
+	ThumbnailSize: () => ThumbnailSize$1,
 	UnfurledMediaItemContentScanMetadataFlags: () => UnfurledMediaItemContentScanMetadataFlags$1,
 	UnfurledMediaItemFlags: () => UnfurledMediaItemFlags$1,
 	UnfurledMediaItemLoadingState: () => UnfurledMediaItemLoadingState$1,
@@ -22765,7 +22861,7 @@ var v10_exports$3 = /* @__PURE__ */ __exportAll({
 	WebhookType: () => WebhookType$1,
 	default: () => v10_default$3
 });
-var import_v10$4, v10_default$3, APIApplicationCommandPermissionsConstant$1, ActivityFlags$1, ActivityLocationKind$1, ActivityPlatform$1, ActivityType$1, AllowedMentionsTypes$1, ApplicationCommandOptionType$1, ApplicationCommandPermissionType$1, ApplicationCommandType$1, ApplicationFlags$1, ApplicationIdentityProfileDynamicFieldType$1, ApplicationIntegrationType$1, ApplicationRoleConnectionMetadataType$1, ApplicationWebhookEventStatus$1, ApplicationWebhookEventType$1, ApplicationWebhookType$1, AttachmentFlags$1, AuditLogEvent$1, AuditLogOptionsType$1, AutoModerationActionType$1, AutoModerationRuleEventType$1, AutoModerationRuleKeywordPresetType$1, AutoModerationRuleTriggerType$1, BaseThemeType$1, ButtonStyle$1, ChannelFlags$1, ChannelType$1, ComponentType$1, ConnectionService$1, ConnectionVisibility$1, EmbedFlags$1, EmbedMediaFlags$1, EmbedType$1, EntitlementType$1, EntryPointCommandHandlerType$1, ForumLayoutType$1, GuildDefaultMessageNotifications$1, GuildExplicitContentFilter$1, GuildFeature$1, GuildHubType$1, GuildMFALevel$1, GuildMemberFlags$1, GuildNSFWLevel$1, GuildOnboardingMode$1, GuildOnboardingPromptType$1, GuildPremiumTier$1, GuildScheduledEventEntityType$1, GuildScheduledEventPrivacyLevel$1, GuildScheduledEventRecurrenceRuleFrequency$1, GuildScheduledEventRecurrenceRuleMonth$1, GuildScheduledEventRecurrenceRuleWeekday$1, GuildScheduledEventStatus$1, GuildSystemChannelFlags$1, GuildVerificationLevel$1, GuildWidgetStyle$1, IntegrationExpireBehavior$1, InteractionContextType$1, InteractionResponseType$1, InteractionType$1, InviteFlags$1, InviteTargetType$1, InviteType$1, LobbyMemberFlags$1, MembershipScreeningFieldType$1, MenuActionItemStyle$1, MessageActivityType$1, MessageFlags$1, MessageReferenceType$1, MessageSearchAuthorType$1, MessageSearchEmbedType$1, MessageSearchHasType$1, MessageSearchSortMode$1, MessageType$1, NameplatePalette$1, OAuth2Scopes$1, OverwriteType$1, PermissionFlagsBits$1, PollLayoutType$1, PresenceUpdateStatus$1, RoleFlags$1, SKUFlags$1, SKUType$1, SelectMenuDefaultValueType$1, SeparatorSpacingSize$1, SortOrderType$1, StageInstancePrivacyLevel$1, StatusDisplayType$1, StickerFormatType$1, StickerType$1, SubscriptionStatus$1, TeamMemberMembershipState$1, TeamMemberRole$1, TextInputStyle$1, ThreadAutoArchiveDuration$1, ThreadMemberFlags$1, UnfurledMediaItemContentScanMetadataFlags$1, UnfurledMediaItemFlags$1, UnfurledMediaItemLoadingState$1, UserFlags$1, UserPremiumType$1, VideoQualityMode$1, WebhookType$1;
+var import_v10$4, v10_default$3, APIApplicationCommandPermissionsConstant$1, ActivityFlags$1, ActivityLocationKind$1, ActivityPlatform$1, ActivityType$1, AllowedMentionsTypes$1, ApplicationCommandOptionType$1, ApplicationCommandPermissionType$1, ApplicationCommandType$1, ApplicationFlags$1, ApplicationIdentityProfileDynamicFieldType$1, ApplicationIntegrationType$1, ApplicationRoleConnectionMetadataType$1, ApplicationWebhookEventStatus$1, ApplicationWebhookEventType$1, ApplicationWebhookType$1, AttachmentFlags$1, AuditLogEvent$1, AuditLogOptionsType$1, AutoModerationActionType$1, AutoModerationRuleEventType$1, AutoModerationRuleKeywordPresetType$1, AutoModerationRuleTriggerType$1, BaseThemeType$1, ButtonStyle$1, ChannelFlags$1, ChannelType$1, ComponentType$1, ConnectionService$1, ConnectionVisibility$1, EmbedFlags$1, EmbedMediaFlags$1, EmbedType$1, EntitlementType$1, EntryPointCommandHandlerType$1, ForumLayoutType$1, GuildDefaultMessageNotifications$1, GuildExplicitContentFilter$1, GuildFeature$1, GuildHubType$1, GuildMFALevel$1, GuildMemberFlags$1, GuildNSFWLevel$1, GuildOnboardingMode$1, GuildOnboardingPromptType$1, GuildPremiumTier$1, GuildScheduledEventEntityType$1, GuildScheduledEventPrivacyLevel$1, GuildScheduledEventRecurrenceRuleFrequency$1, GuildScheduledEventRecurrenceRuleMonth$1, GuildScheduledEventRecurrenceRuleWeekday$1, GuildScheduledEventStatus$1, GuildSystemChannelFlags$1, GuildVerificationLevel$1, GuildWidgetStyle$1, IntegrationExpireBehavior$1, InteractionContextType$1, InteractionResponseType$1, InteractionType$1, InviteFlags$1, InviteTargetType$1, InviteType$1, LobbyMemberFlags$1, MembershipScreeningFieldType$1, MenuActionItemStyle$1, MessageActivityType$1, MessageFlags$1, MessageReferenceType$1, MessageSearchAuthorType$1, MessageSearchEmbedType$1, MessageSearchHasType$1, MessageSearchSortMode$1, MessageType$1, NameplatePalette$1, OAuth2Scopes$1, OverwriteType$1, PermissionFlagsBits$1, PollLayoutType$1, PresenceUpdateStatus$1, RoleFlags$1, SKUFlags$1, SKUType$1, SelectMenuDefaultValueType$1, SeparatorSpacingSize$1, SortOrderType$1, StageInstancePrivacyLevel$1, StatusDisplayType$1, StickerFormatType$1, StickerType$1, SubscriptionStatus$1, TeamMemberMembershipState$1, TeamMemberRole$1, TextInputStyle$1, ThreadAutoArchiveDuration$1, ThreadMemberFlags$1, ThumbnailSize$1, UnfurledMediaItemContentScanMetadataFlags$1, UnfurledMediaItemFlags$1, UnfurledMediaItemLoadingState$1, UserFlags$1, UserPremiumType$1, VideoQualityMode$1, WebhookType$1;
 var init_v10$3 = __esmMin((() => {
 	import_v10$4 = /* @__PURE__ */ __toESM$1(require_v10$4(), 1);
 	v10_default$3 = import_v10$4.default;
@@ -22864,6 +22960,7 @@ var init_v10$3 = __esmMin((() => {
 	TextInputStyle$1 = import_v10$4.default.TextInputStyle;
 	ThreadAutoArchiveDuration$1 = import_v10$4.default.ThreadAutoArchiveDuration;
 	ThreadMemberFlags$1 = import_v10$4.default.ThreadMemberFlags;
+	ThumbnailSize$1 = import_v10$4.default.ThumbnailSize;
 	UnfurledMediaItemContentScanMetadataFlags$1 = import_v10$4.default.UnfurledMediaItemContentScanMetadataFlags;
 	UnfurledMediaItemFlags$1 = import_v10$4.default.UnfurledMediaItemFlags;
 	UnfurledMediaItemLoadingState$1 = import_v10$4.default.UnfurledMediaItemLoadingState;
@@ -25742,6 +25839,7 @@ import_v10.default.TeamMemberRole;
 import_v10.default.TextInputStyle;
 import_v10.default.ThreadAutoArchiveDuration;
 import_v10.default.ThreadMemberFlags;
+import_v10.default.ThumbnailSize;
 import_v10.default.UnfurledMediaItemContentScanMetadataFlags;
 import_v10.default.UnfurledMediaItemFlags;
 import_v10.default.UnfurledMediaItemLoadingState;
