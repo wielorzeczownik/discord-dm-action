@@ -21,7 +21,7 @@
     "@actions/core": "3.0.1",
     "@actions/glob": "0.7.0",
     "@discordjs/rest": "2.6.3",
-    "discord-api-types": "0.38.63"
+    "discord-api-types": "0.38.64"
   },
   "devDependencies": {
     "@types/node": "24.19.5",
