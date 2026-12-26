@@ -187,7 +187,6 @@ var require_tunnel$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	__require$1("https");
 	var events = __require$1("events");
 	__require$1("assert");
-	var util = __require$1("util");
 	function TunnelingAgent(options) {
 		var self = this;
 		self.options = options || {};
@@ -209,7 +208,7 @@ var require_tunnel$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 			self.removeSocket(socket);
 		});
 	}
-	util.inherits(TunnelingAgent, events.EventEmitter);
+	__require$1("util").inherits(TunnelingAgent, events.EventEmitter);
 	TunnelingAgent.prototype.addRequest = function addRequest(req, host, port, localAddress) {
 		var self = this;
 		var options = mergeOptions({ request: req }, self.options, toOptions(host, port, localAddress));
@@ -11472,8 +11471,8 @@ var require_fetch = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		}
 		if (!request.headersList.contains("accept", true)) request.headersList.append("accept", "*/*", true);
 		if (!request.headersList.contains("accept-language", true)) request.headersList.append("accept-language", "*", true);
-		if (request.priority === null) {}
-		if (subresourceSet.has(request.destination)) {}
+		request.priority;
+		subresourceSet.has(request.destination);
 		mainFetch(fetchParams).catch((err) => {
 			fetchParams.controller.terminate(err);
 		});
@@ -11505,7 +11504,7 @@ var require_fetch = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		})();
 		if (recursive) return response;
 		if (response.status !== 0 && !response.internalResponse) {
-			if (request.responseTainting === "cors") {}
+			request.responseTainting;
 			if (request.responseTainting === "basic") response = filterResponse(response, "basic");
 			else if (request.responseTainting === "cors") response = filterResponse(response, "cors");
 			else if (request.responseTainting === "opaque") response = filterResponse(response, "opaque");
@@ -11649,7 +11648,7 @@ var require_fetch = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		let response = null;
 		let actualResponse = null;
 		const timingInfo = fetchParams.timingInfo;
-		if (request.serviceWorkers === "all") {}
+		request.serviceWorkers;
 		if (response === null) {
 			if (request.redirect === "follow") request.serviceWorkers = "none";
 			actualResponse = response = await httpNetworkOrCacheFetch(fetchParams);
@@ -11724,7 +11723,7 @@ var require_fetch = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		if (httpRequest.body == null && ["POST", "PUT"].includes(httpRequest.method)) contentLengthHeaderValue = "0";
 		if (contentLength != null) contentLengthHeaderValue = isomorphicEncode(`${contentLength}`);
 		if (contentLengthHeaderValue != null) httpRequest.headersList.append("content-length", contentLengthHeaderValue, true);
-		if (contentLength != null && httpRequest.keepalive) {}
+		contentLength != null && httpRequest.keepalive;
 		if (httpRequest.referrer instanceof URL) httpRequest.headersList.append("referer", isomorphicEncode(httpRequest.referrer.href), true);
 		appendRequestOriginHeader(httpRequest);
 		appendFetchMetadata(httpRequest);
@@ -11741,13 +11740,12 @@ var require_fetch = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 			else httpRequest.headersList.append("accept-encoding", "gzip, deflate", true);
 		}
 		httpRequest.headersList.delete("host", true);
-		if (includeCredentials) {}
 		httpRequest.cache = "no-store";
-		if (httpRequest.cache !== "no-store" && httpRequest.cache !== "reload") {}
+		httpRequest.cache !== "no-store" && httpRequest.cache;
 		if (response == null) {
 			if (httpRequest.cache === "only-if-cached") return makeNetworkError("only if cached");
 			const forwardResponse = await httpNetworkFetch(httpFetchParams, includeCredentials, isNewConnectionFetch);
-			if (!safeMethodsSet.has(httpRequest.method) && forwardResponse.status >= 200 && forwardResponse.status <= 399) {}
+			!safeMethodsSet.has(httpRequest.method) && forwardResponse.status >= 200 && forwardResponse.status;
 			if (response == null) response = forwardResponse;
 		}
 		response.urlList = [...httpRequest.urlList];
@@ -11763,7 +11761,6 @@ var require_fetch = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 			fetchParams.controller.connection.destroy();
 			response = await httpNetworkOrCacheFetch(fetchParams, isAuthenticationFetch, true);
 		}
-		if (isAuthenticationFetch) {}
 		return response;
 	}
 	async function httpNetworkFetch(fetchParams, includeCredentials = false, forceNewConnection = false) {
@@ -11782,7 +11779,7 @@ var require_fetch = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		let response = null;
 		const timingInfo = fetchParams.timingInfo;
 		request.cache = "no-store";
-		if (request.mode === "websocket") {}
+		request.mode;
 		let requestBody = null;
 		if (request.body == null && fetchParams.processRequestEndOfBody) queueMicrotask(() => fetchParams.processRequestEndOfBody());
 		else if (request.body != null) {
@@ -12341,12 +12338,6 @@ var require_util$4 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var { types } = __require$1("node:util");
 	var { StringDecoder } = __require$1("string_decoder");
 	var { btoa } = __require$1("node:buffer");
-	/** @type {PropertyDescriptor} */
-	var staticPropertyDescriptors = {
-		enumerable: true,
-		writable: false,
-		configurable: false
-	};
 	/**
 	* @see https://w3c.github.io/FileAPI/#readOperation
 	* @param {import('./filereader').FileReader} fr
@@ -12502,7 +12493,11 @@ var require_util$4 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		}, new Uint8Array(size));
 	}
 	module.exports = {
-		staticPropertyDescriptors,
+		staticPropertyDescriptors: {
+			enumerable: true,
+			writable: false,
+			configurable: false
+		},
 		readOperation,
 		fireAProgressEvent
 	};
@@ -24549,68 +24544,69 @@ var require_v10$3 = /* @__PURE__ */ __commonJSMin(((exports, module, this$3) => 
 		ImageFormat["JPEG"] = "jpeg";
 		ImageFormat["PNG"] = "png";
 		ImageFormat["WebP"] = "webp";
+		ImageFormat["AVIF"] = "avif";
 		ImageFormat["GIF"] = "gif";
 		ImageFormat["Lottie"] = "json";
 	})(ImageFormat || (exports.ImageFormat = ImageFormat = {}));
 	exports.CDNRoutes = {
 		/**
 		* Route for:
-		* - GET `/emojis/{emoji.id}.{png|jpeg|webp|gif}`
+		* - GET `/emojis/{emoji.id}.{png|jpeg|webp|avif|gif}`
 		*
-		* As this route supports GIFs, the hash will begin with `a_` if it is available in GIF format
+		* Append `?animated=true` to request animated WebP or AVIF.
 		*
-		* This route supports the extensions: PNG, JPEG, WebP, GIF
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF, GIF
 		*/
 		emoji(emojiId, format) {
 			return `/emojis/${emojiId}.${format}`;
 		},
 		/**
 		* Route for:
-		* - GET `/icons/{guild.id}/{guild.icon}.{png|jpeg|webp|gif}`
+		* - GET `/icons/{guild.id}/{guild.icon}.{png|jpeg|webp|avif|gif}`
 		*
-		* As this route supports GIFs, the hash will begin with `a_` if it is available in GIF format
+		* Animated images have hashes starting with `a_`. Append `?animated=true` to request animated WebP or AVIF.
 		*
-		* This route supports the extensions: PNG, JPEG, WebP, GIF
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF, GIF
 		*/
 		guildIcon(guildId, guildIcon, format) {
 			return `/icons/${guildId}/${guildIcon}.${format}`;
 		},
 		/**
 		* Route for:
-		* - GET `/splashes/{guild.id}/{guild.splash}.{png|jpeg|webp}`
+		* - GET `/splashes/{guild.id}/{guild.splash}.{png|jpeg|webp|avif}`
 		*
-		* This route supports the extensions: PNG, JPEG, WebP
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF
 		*/
 		guildSplash(guildId, guildSplash, format) {
 			return `/splashes/${guildId}/${guildSplash}.${format}`;
 		},
 		/**
 		* Route for:
-		* - GET `/discovery-splashes/{guild.id}/{guild.discovery_splash}.{png|jpeg|webp}`
+		* - GET `/discovery-splashes/{guild.id}/{guild.discovery_splash}.{png|jpeg|webp|avif}`
 		*
-		* This route supports the extensions: PNG, JPEG, WebP
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF
 		*/
 		guildDiscoverySplash(guildId, guildDiscoverySplash, format) {
 			return `/discovery-splashes/${guildId}/${guildDiscoverySplash}.${format}`;
 		},
 		/**
 		* Route for:
-		* - GET `/banners/{guild.id}/{guild.banner}.{png|jpeg|webp|gif}`
+		* - GET `/banners/{guild.id}/{guild.banner}.{png|jpeg|webp|avif|gif}`
 		*
-		* As this route supports GIFs, the hash will begin with `a_` if it is available in GIF format
+		* Animated images have hashes starting with `a_`. Append `?animated=true` to request animated WebP or AVIF.
 		*
-		* This route supports the extensions: PNG, JPEG, WebP, GIF
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF, GIF
 		*/
 		guildBanner(guildId, guildBanner, format) {
 			return `/banners/${guildId}/${guildBanner}.${format}`;
 		},
 		/**
 		* Route for:
-		* - GET `/banners/{user.id}/{user.banner}.{png|jpeg|webp|gif}`
+		* - GET `/banners/{user.id}/{user.banner}.{png|jpeg|webp|avif|gif}`
 		*
-		* As this route supports GIFs, the hash will begin with `a_` if it is available in GIF format
+		* Animated images have hashes starting with `a_`. Append `?animated=true` to request animated WebP or AVIF.
 		*
-		* This route supports the extensions: PNG, JPEG, WebP, GIF
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF, GIF
 		*/
 		userBanner(userId, userBanner, format) {
 			return `/banners/${userId}/${userBanner}.${format}`;
@@ -24630,22 +24626,22 @@ var require_v10$3 = /* @__PURE__ */ __commonJSMin(((exports, module, this$3) => 
 		},
 		/**
 		* Route for:
-		* - GET `/avatars/{user.id}/{user.avatar}.{png|jpeg|webp|gif}`
+		* - GET `/avatars/{user.id}/{user.avatar}.{png|jpeg|webp|avif|gif}`
 		*
-		* As this route supports GIFs, the hash will begin with `a_` if it is available in GIF format
+		* Animated images have hashes starting with `a_`. Append `?animated=true` to request animated WebP or AVIF.
 		*
-		* This route supports the extensions: PNG, JPEG, WebP, GIF
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF, GIF
 		*/
 		userAvatar(userId, userAvatar, format) {
 			return `/avatars/${userId}/${userAvatar}.${format}`;
 		},
 		/**
 		* Route for:
-		* - GET `/guilds/{guild.id}/users/{user.id}/avatars/{guild_member.avatar}.{png|jpeg|webp|gif}`
+		* - GET `/guilds/{guild.id}/users/{user.id}/avatars/{guild_member.avatar}.{png|jpeg|webp|avif|gif}`
 		*
-		* As this route supports GIFs, the hash will begin with `a_` if it is available in GIF format
+		* Animated images have hashes starting with `a_`. Append `?animated=true` to request animated WebP or AVIF.
 		*
-		* This route supports the extensions: PNG, JPEG, WebP, GIF
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF, GIF
 		*/
 		guildMemberAvatar(guildId, userId, memberAvatar, format) {
 			return `/guilds/${guildId}/users/${userId}/avatars/${memberAvatar}.${format}`;
@@ -24672,63 +24668,63 @@ var require_v10$3 = /* @__PURE__ */ __commonJSMin(((exports, module, this$3) => 
 		},
 		/**
 		* Route for:
-		* - GET `/app-icons/{application.id}/{application.icon}.{png|jpeg|webp}`
+		* - GET `/app-icons/{application.id}/{application.icon}.{png|jpeg|webp|avif}`
 		*
-		* This route supports the extensions: PNG, JPEG, WebP
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF
 		*/
 		applicationIcon(applicationId, applicationIcon, format) {
 			return `/app-icons/${applicationId}/${applicationIcon}.${format}`;
 		},
 		/**
 		* Route for:
-		* - GET `/app-icons/{application.id}/{application.cover_image}.{png|jpeg|webp}`
+		* - GET `/app-icons/{application.id}/{application.cover_image}.{png|jpeg|webp|avif}`
 		*
-		* This route supports the extensions: PNG, JPEG, WebP
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF
 		*/
 		applicationCover(applicationId, applicationCoverImage, format) {
 			return `/app-icons/${applicationId}/${applicationCoverImage}.${format}`;
 		},
 		/**
 		* Route for:
-		* - GET `/app-assets/{application.id}/{application.asset_id}.{png|jpeg|webp}`
+		* - GET `/app-assets/{application.id}/{application.asset_id}.{png|jpeg|webp|avif}`
 		*
-		* This route supports the extensions: PNG, JPEG, WebP
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF
 		*/
 		applicationAsset(applicationId, applicationAssetId, format) {
 			return `/app-assets/${applicationId}/${applicationAssetId}.${format}`;
 		},
 		/**
 		* Route for:
-		* - GET `/app-assets/{application.id}/achievements/{achievement.id}/icons/{achievement.icon}.{png|jpeg|webp}`
+		* - GET `/app-assets/{application.id}/achievements/{achievement.id}/icons/{achievement.icon}.{png|jpeg|webp|avif}`
 		*
-		* This route supports the extensions: PNG, JPEG, WebP
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF
 		*/
 		achievementIcon(applicationId, achievementId, achievementIconHash, format) {
 			return `/app-assets/${applicationId}/achievements/${achievementId}/icons/${achievementIconHash}.${format}`;
 		},
 		/**
 		* Route for:
-		* - GET `/app-assets/710982414301790216/store/{sticker_pack.banner.asset_id}.{png|jpeg|webp}`
+		* - GET `/app-assets/710982414301790216/store/{sticker_pack.banner.asset_id}.{png|jpeg|webp|avif}`
 		*
-		* This route supports the extensions: PNG, JPEG, WebP
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF
 		*/
 		stickerPackBanner(stickerPackBannerAssetId, format) {
 			return `/app-assets/${exports.StickerPackApplicationId}/store/${stickerPackBannerAssetId}.${format}`;
 		},
 		/**
 		* Route for:
-		* - GET `/app-assets/${application.id}/store/${asset.id}.{png|jpeg|webp}}`
+		* - GET `/app-assets/{application.id}/store/{asset.id}.{png|jpeg|webp|avif}`
 		*
-		* This route supports the extensions: PNG, JPEG, WebP
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF
 		*/
 		storePageAsset(applicationId, assetId, format = ImageFormat.PNG) {
 			return `/app-assets/${applicationId}/store/${assetId}.${format}`;
 		},
 		/**
 		* Route for:
-		* - GET `/team-icons/{team.id}/{team.icon}.{png|jpeg|webp}`
+		* - GET `/team-icons/{team.id}/{team.icon}.{png|jpeg|webp|avif}`
 		*
-		* This route supports the extensions: PNG, JPEG, WebP
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF
 		*/
 		teamIcon(teamId, teamIcon, format) {
 			return `/team-icons/${teamId}/${teamIcon}.${format}`;
@@ -24749,27 +24745,29 @@ var require_v10$3 = /* @__PURE__ */ __commonJSMin(((exports, module, this$3) => 
 		},
 		/**
 		* Route for:
-		* - GET `/role-icons/{role.id}/{role.icon}.{png|jpeg|webp}`
+		* - GET `/role-icons/{role.id}/{role.icon}.{png|jpeg|webp|avif}`
 		*
-		* This route supports the extensions: PNG, JPEG, WebP
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF
 		*/
 		roleIcon(roleId, roleIcon, format) {
 			return `/role-icons/${roleId}/${roleIcon}.${format}`;
 		},
 		/**
 		* Route for:
-		* - GET `/guild-events/{guild_scheduled_event.id}/{guild_scheduled_event.image}.{png|jpeg|webp}`
+		* - GET `/guild-events/{guild_scheduled_event.id}/{guild_scheduled_event.image}.{png|jpeg|webp|avif}`
 		*
-		* This route supports the extensions: PNG, JPEG, WebP
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF
 		*/
 		guildScheduledEventCover(guildScheduledEventId, guildScheduledEventCoverImage, format) {
 			return `/guild-events/${guildScheduledEventId}/${guildScheduledEventCoverImage}.${format}`;
 		},
 		/**
 		* Route for:
-		* - GET `/guilds/${guild.id}/users/${user.id}/banners/${guild_member.banner}.{png|jpeg|webp|gif}`
+		* - GET `/guilds/{guild.id}/users/{user.id}/banners/{guild_member.banner}.{png|jpeg|webp|avif|gif}`
 		*
-		* This route supports the extensions: PNG, JPEG, WebP, GIF
+		* Animated images have hashes starting with `a_`. Append `?animated=true` to request animated WebP or AVIF.
+		*
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF, GIF
 		*/
 		guildMemberBanner(guildId, userId, guildMemberBanner, format) {
 			return `/guilds/${guildId}/users/${userId}/banners/${guildMemberBanner}.${format}`;
@@ -24783,9 +24781,9 @@ var require_v10$3 = /* @__PURE__ */ __commonJSMin(((exports, module, this$3) => 
 		},
 		/**
 		* Route for:
-		* - GET `/guild-tag-badges/{guild.id}/{badge}.{png|jpeg|webp}`
+		* - GET `/guild-tag-badges/{guild.id}/{badge}.{png|jpeg|webp|avif}`
 		*
-		* This route supports the extensions: PNG, JPEG, WebP
+		* This route supports the extensions: PNG, JPEG, WebP, AVIF
 		*/
 		guildTagBadge(guildId, guildTagBadge, format) {
 			return `/guild-tag-badges/${guildId}/${guildTagBadge}.${format}`;
@@ -29990,7 +29988,8 @@ var require_pattern_tree = /* @__PURE__ */ __commonJSMin(((exports) => {
 		noOffset: null,
 		offset: {}
 	};
-	var add = (typename, signature, additionalInfo, offset) => {
+	var pending = [];
+	var insert = (typename, signature, additionalInfo, offset) => {
 		if (offset) {
 			const existing = tree.offset[toHex_1.toHex(offset)];
 			if (!existing) tree.offset[toHex_1.toHex(offset)] = tree_1.createComplexNode(typename, signature.map((e) => e.toLowerCase()), additionalInfo);
@@ -30000,6 +29999,19 @@ var require_pattern_tree = /* @__PURE__ */ __commonJSMin(((exports) => {
 			}
 		} else if (tree.noOffset === null) tree.noOffset = tree_1.createComplexNode(typename, signature.map((e) => e.toLowerCase()), additionalInfo);
 		else tree.noOffset = tree_1.merge(tree_1.createNode(typename, signature.map((e) => e.toLowerCase()), additionalInfo), tree.noOffset);
+	};
+	var add = (typename, signature, additionalInfo, offset) => {
+		const normalized = signature.map((e) => e.toLowerCase());
+		if (pending !== null) {
+			pending.push([
+				typename,
+				normalized,
+				additionalInfo && { ...additionalInfo },
+				offset
+			]);
+			return;
+		}
+		insert(typename, normalized, additionalInfo, offset);
 	};
 	exports.add = add;
 	exports.add("gif", [
@@ -30210,7 +30222,22 @@ var require_pattern_tree = /* @__PURE__ */ __commonJSMin(((exports) => {
 		"0x70",
 		"0x33",
 		"0x67"
-	]);
+	], {
+		mime: "video/3gpp",
+		extension: "3gp"
+	}, 4);
+	exports.add("3g2", [
+		"0x66",
+		"0x74",
+		"0x79",
+		"0x70",
+		"0x33",
+		"0x67",
+		"0x32"
+	], {
+		mime: "video/3gpp2",
+		extension: "3g2"
+	}, 4);
 	exports.add("z", ["0x1F", "0x9D"]);
 	exports.add("tar.z", ["0x1F", "0xA0"]);
 	exports.add("bac", [
@@ -30845,43 +30872,6 @@ var require_pattern_tree = /* @__PURE__ */ __commonJSMin(((exports) => {
 		"0xBA",
 		"0xBE"
 	]);
-	exports.add("class", [
-		"0xEF",
-		"0xBB",
-		"0xBF"
-	]);
-	exports.add("class", [
-		"0xFE",
-		"0xed",
-		"0xFA",
-		"0xCE"
-	], void 0, 4096);
-	exports.add("class", [
-		"0xFE",
-		"0xed",
-		"0xFA",
-		"0xCF"
-	], void 0, 4096);
-	exports.add("class", [
-		"0xCE",
-		"0xFA",
-		"0xed",
-		"0xFE"
-	]);
-	exports.add("class", [
-		"0xCF",
-		"0xFA",
-		"0xed",
-		"0xFE"
-	]);
-	exports.add("class", ["0xFF", "0xFE"]);
-	exports.add("class", ["0xFF", "0xFE"]);
-	exports.add("class", [
-		"0xFF",
-		"0xFE",
-		"0x00",
-		"0x00"
-	]);
 	exports.add("ps", [
 		"0x25",
 		"0x21",
@@ -31350,7 +31340,36 @@ var require_pattern_tree = /* @__PURE__ */ __commonJSMin(((exports) => {
 		"0xB1",
 		"0x1A",
 		"0xE1"
-	]);
+	], {
+		mime: "application/vnd.ms-outlook",
+		extension: "msg"
+	});
+	exports.add("msi", [
+		"0xD0",
+		"0xCF",
+		"0x11",
+		"0xE0",
+		"0xA1",
+		"0xB1",
+		"0x1A",
+		"0xE1"
+	], {
+		mime: "application/x-msi",
+		extension: "msi"
+	});
+	exports.add("cfbf", [
+		"0xD0",
+		"0xCF",
+		"0x11",
+		"0xE0",
+		"0xA1",
+		"0xB1",
+		"0x1A",
+		"0xE1"
+	], {
+		mime: "application/x-cfb",
+		extension: "cfb"
+	});
 	exports.add("dex", [
 		"0x64",
 		"0x65",
@@ -31571,6 +31590,15 @@ var require_pattern_tree = /* @__PURE__ */ __commonJSMin(((exports) => {
 		"0x4D",
 		"0x18"
 	]);
+	exports.add("lz4", [
+		"0x04",
+		"0x22",
+		"0x4D",
+		"0x18"
+	], {
+		mime: "application/x-lz4",
+		extension: "lz4"
+	});
 	exports.add("cab", [
 		"0x4D",
 		"0x53",
@@ -31666,6 +31694,19 @@ var require_pattern_tree = /* @__PURE__ */ __commonJSMin(((exports) => {
 		mime: "application/x-shockwave-flash",
 		extension: "swf"
 	});
+	exports.add("ar", [
+		"0x21",
+		"0x3C",
+		"0x61",
+		"0x72",
+		"0x63",
+		"0x68",
+		"0x3E",
+		"0x0A"
+	], {
+		mime: "application/x-archive",
+		extension: "a"
+	});
 	exports.add("deb", [
 		"0x21",
 		"0x3C",
@@ -31673,8 +31714,25 @@ var require_pattern_tree = /* @__PURE__ */ __commonJSMin(((exports) => {
 		"0x72",
 		"0x63",
 		"0x68",
-		"0x3E"
-	]);
+		"0x3E",
+		"0x0A",
+		"0x64",
+		"0x65",
+		"0x62",
+		"0x69",
+		"0x61",
+		"0x6E",
+		"0x2D",
+		"0x62",
+		"0x69",
+		"0x6E",
+		"0x61",
+		"0x72",
+		"0x79"
+	], {
+		mime: "application/vnd.debian.binary-package",
+		extension: "deb"
+	});
 	exports.add("rtf", [
 		"0x7B",
 		"0x5C",
@@ -31713,10 +31771,6 @@ var require_pattern_tree = /* @__PURE__ */ __commonJSMin(((exports) => {
 		"0x01",
 		"0xBA"
 	], {
-		mime: "video/mpeg",
-		extension: "mpeg"
-	});
-	exports.add("mpeg", ["0x47"], {
 		mime: "video/mpeg",
 		extension: "mpeg"
 	});
@@ -31959,7 +32013,7 @@ var require_pattern_tree = /* @__PURE__ */ __commonJSMin(((exports) => {
 		"0xFE",
 		"0xED",
 		"0xFA",
-		"0xC"
+		"0xCE"
 	], {
 		mime: "application/x-mach-binary",
 		extension: ".o"
@@ -31972,6 +32026,24 @@ var require_pattern_tree = /* @__PURE__ */ __commonJSMin(((exports) => {
 	], {
 		mime: "application/x-executable",
 		extension: "elf"
+	});
+	exports.add("Mach-O", [
+		"0xCE",
+		"0xFA",
+		"0xED",
+		"0xFE"
+	], {
+		mime: "application/x-mach-binary",
+		extension: ".o"
+	});
+	exports.add("Mach-O", [
+		"0xCF",
+		"0xFA",
+		"0xED",
+		"0xFE"
+	], {
+		mime: "application/x-mach-binary",
+		extension: ".o"
 	});
 	exports.add("sqlite", [
 		"0x53",
@@ -32051,9 +32123,68 @@ var require_pattern_tree = /* @__PURE__ */ __commonJSMin(((exports) => {
 		mime: "image/avif",
 		extension: "avif"
 	}, 4);
-	var createTree = () => tree;
+	exports.add("avif", [
+		"0x66",
+		"0x74",
+		"0x79",
+		"0x70",
+		"0x61",
+		"0x76",
+		"0x69",
+		"0x73"
+	], {
+		mime: "image/avif",
+		extension: "avif"
+	}, 4);
+	exports.add("pcap", [
+		"0xD4",
+		"0xC3",
+		"0xB2",
+		"0xA1"
+	], {
+		mime: "application/vnd.tcpdump.pcap",
+		extension: "pcap"
+	});
+	exports.add("pcap", [
+		"0xA1",
+		"0xB2",
+		"0xC3",
+		"0xD4"
+	], {
+		mime: "application/vnd.tcpdump.pcap",
+		extension: "pcap"
+	});
+	exports.add("pcap", [
+		"0x4D",
+		"0x3C",
+		"0xB2",
+		"0xA1"
+	], {
+		mime: "application/vnd.tcpdump.pcap",
+		extension: "pcap"
+	});
+	exports.add("pcap", [
+		"0xA1",
+		"0xB2",
+		"0x3C",
+		"0x4D"
+	], {
+		mime: "application/vnd.tcpdump.pcap",
+		extension: "pcap"
+	});
+	var createTree = () => {
+		if (pending !== null) {
+			while (pending.length > 0) {
+				const [typename, signature, additionalInfo, offset] = pending[0];
+				insert(typename, signature, additionalInfo, offset);
+				pending.shift();
+			}
+			pending = null;
+		}
+		return tree;
+	};
 	exports.createTree = createTree;
-	exports.default = () => tree;
+	exports.default = exports.createTree;
 }));
 // node_modules/@sapphire/async-queue/dist/esm/index.mjs
 var import_dist = (/* @__PURE__ */ __commonJSMin(((exports) => {
@@ -32061,9 +32192,8 @@ var import_dist = (/* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.register = exports.filetypeextension = exports.filetypemime = exports.filetypename = exports.filetypeinfo = void 0;
 	var pattern_tree_1 = require_pattern_tree();
 	var toHex_1 = require_toHex();
-	var patternTree = pattern_tree_1.createTree();
 	var filetypeinfo = (bytes) => {
-		const tree = patternTree;
+		const tree = pattern_tree_1.createTree();
 		const found = [];
 		for (const k of Object.keys(tree.offset)) {
 			const offset = toHex_1.fromHex(k);
@@ -32072,6 +32202,16 @@ var import_dist = (/* @__PURE__ */ __commonJSMin(((exports) => {
 			found.push(...walkTree(offset, bytes, node));
 		}
 		if (tree.noOffset !== null) found.push(...walkTree(0, bytes, tree.noOffset));
+		if (isSvg(bytes)) found.unshift({
+			typename: "SVG",
+			mime: "image/svg+xml",
+			extension: "svg"
+		});
+		if (found.length === 0 && isMpegTs(bytes)) found.push({
+			typename: "mpeg",
+			mime: "video/mpeg",
+			extension: "mpeg"
+		});
 		return unique(found);
 	};
 	exports.filetypeinfo = filetypeinfo;
@@ -32103,6 +32243,31 @@ var import_dist = (/* @__PURE__ */ __commonJSMin(((exports) => {
 			index += 1;
 		}
 	};
+	var isSvg = (bytes) => {
+		let i = bytes[0] === 239 && bytes[1] === 187 && bytes[2] === 191 ? 3 : 0;
+		const limit = Math.min(bytes.length, i + 1024);
+		while (i < limit && (bytes[i] === 32 || bytes[i] === 9 || bytes[i] === 10 || bytes[i] === 13)) i += 1;
+		if (i >= limit || bytes[i] !== 60) return false;
+		let head = "";
+		for (let j = i; j < limit; j += 1) head += String.fromCharCode(bytes[j]);
+		let pos = 0;
+		while (pos < head.length) {
+			while (pos < head.length && /[ \t\r\n]/.test(head[pos])) pos += 1;
+			const rest = head.slice(pos);
+			if (rest.startsWith("<?")) {
+				const end = head.indexOf("?>", pos + 2);
+				if (end === -1) return false;
+				pos = end + 2;
+			} else if (rest.startsWith("<!--")) {
+				const end = head.indexOf("-->", pos + 4);
+				if (end === -1) return false;
+				pos = end + 3;
+			} else if (/^<!DOCTYPE[ \t\r\n]+/.test(rest)) return /^<!DOCTYPE[ \t\r\n]+svg(?=[ \t\r\n>\[])/.test(rest);
+			else return /^<svg(?=[ \t\r\n/>])/.test(rest);
+		}
+		return false;
+	};
+	var isMpegTs = (bytes) => bytes.length > 376 && bytes[0] === 71 && bytes[188] === 71 && bytes[376] === 71;
 	exports.default = exports.filetypeinfo;
 	var filetypename = (bytes) => exports.filetypeinfo(bytes).map((e) => e.typename);
 	exports.filetypename = filetypename;
