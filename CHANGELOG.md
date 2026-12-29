@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.6](https://github.com/wielorzeczownik/discord-dm-action/compare/v1.0.5...v1.0.6) (2026-12-29)
+
+
+### Fixed
+
+* **deps:** lock file maintenance ([#42](https://github.com/wielorzeczownik/discord-dm-action/issues/42)) ([54988fd](https://github.com/wielorzeczownik/discord-dm-action/commit/54988fd920c3ef09fa2c4c05e84bb606d7424046))
+* **deps:** update dependency discord-api-types to v0.38.65 ([#38](https://github.com/wielorzeczownik/discord-dm-action/issues/38)) ([9ec2e9d](https://github.com/wielorzeczownik/discord-dm-action/commit/9ec2e9dd314ca9ac474665ef5b3d88a06a9466c1))
+
 ## [1.0.5](https://github.com/wielorzeczownik/discord-dm-action/compare/v1.0.4...v1.0.5) (2026-12-26)
 
 
